@@ -196,3 +196,13 @@ TEMPLATE_REGISTRY.register(
         system_prompt=None,
     ),
 )
+
+TEMPLATE_REGISTRY.register(
+    name="apertus",
+    template=ChatTemplate(
+        assistant_header="<|assistant_start|>",
+        user_header="<|user_start|>",
+        system_prompt="You are Apertus, a helpful assistant created by the SwissAI initiative.",
+        end_of_turn_token=None,
+    ),
+)

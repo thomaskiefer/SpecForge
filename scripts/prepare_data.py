@@ -43,6 +43,7 @@ def parse_args():
             "sharegpt4v",
             "allava4v",
             "opc",
+            "openthoughts-114k-math",
         ],
         help="The demo dataset to quickly run the training for speculative decoding",
     )
@@ -172,6 +173,29 @@ def process_sharegpt4v_row(row) -> Dict:
     return row, skipped_count
 
 
+def process_openthoughts_row(row: Dict) -> Tuple[Dict, int]:
+    """Process a row from the open-r1/OpenThoughts-114k-math dataset.
+
+    The function expects a row with the following schema:
+    "messages": [
+        {
+            "role": "user" | "assistant",
+            "content": str
+        }
+    ]
+    """
+    conversations = row["messages"]
+    formatted_conversations = []
+    for message in conversations:
+        role = message["role"]
+        content = message["content"]
+        if role not in ["user", "assistant"]:
+            continue
+        formatted_conversations.append({"role": role, "content": content})
+    processed_row = {"id": str(row["id"]), "conversations": formatted_conversations}
+    return processed_row, 0
+
+
 def load_dataset_from_path(data_path: Path):
     suffix = data_path.suffix.split(".")[1]
     ds = load_dataset(suffix, data_files=str(data_path), split="train")
@@ -280,9 +304,13 @@ def main():
         else:
             ds = load_dataset("OpenCoder-LLM/opc-sft-stage1", args.opc_subset)["train"]
         proc_fn = process_opc_sft_stage1
+    elif args.dataset == "openthoughts-114k-math":
+        ds = load_dataset("open-r1/OpenThoughts-114k-math")["train"]
+        ds = ds.map(add_index, with_indices=True)
+        proc_fn = process_openthoughts_row
     else:
         raise ValueError(
-            f"This script only supports ultrachat, sharegpt, sharegpt4v, allava4v, opc, and perfect-blend-gptoss-20B datasets for demo purpose, if you wish to use other datasets, please modify this script."
+            f"This script only supports ultrachat, sharegpt, sharegpt4v, allava4v, opc, openthoughts-114k-math, and perfect-blend-gptoss-20B datasets for demo purpose, if you wish to use other datasets, please modify this script."
         )
 
     # filter and split dataset
